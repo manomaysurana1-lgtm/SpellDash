@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SpellDash — Secondary Spelling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;0,700;1,600&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#141a2e;
+    --ink-soft:#232c4a;
+    --ink-softer:#33406b;
+    --parchment:#f6f1e4;
+    --parchment-dim:#e9e1cd;
+    --amber:#e8a33d;
+    --amber-deep:#c97f22;
+    --coral:#e2574c;
+    --sage:#6fa287;
+    --sage-deep:#4f7d64;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 8%, rgba(232,163,61,0.12), transparent 40%),
+      radial-gradient(circle at 90% 85%, rgba(111,162,135,0.10), transparent 45%),
+      var(--ink);
+    color:var(--parchment);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .app{width:100%;max-width:640px;}
+  .brand{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;}
+  .brand h1{font-family:'Fraunces',serif;font-weight:700;font-size:28px;margin:0;letter-spacing:-0.01em;}
+  .brand h1 em{font-style:italic;color:var(--amber);}
+  .brand .tag{font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--amber);opacity:0.85;}
+  .card{
+    background:var(--parchment);
+    color:var(--ink);
+    border-radius:22px;
+    padding:28px 26px 24px;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,0.55);
+    position:relative;
+    overflow:hidden;
+    max-height:88vh;
+    overflow-y:auto;
+  }
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--amber),var(--sage),var(--coral));}
+
+  .setup h2{font-family:'Fraunces',serif;font-size:22px;margin:6px 0 2px;}
+  .setup p.sub{margin:0 0 20px;color:#5a5240;font-size:14.5px;line-height:1.5;}
+  .group{margin-bottom:18px;}
+  .group label.glabel{display:block;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7f5f;margin-bottom:8px;font-weight:600;}
+  .choice-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .choice{
+    border:1.5px solid var(--parchment-dim);
+    background:transparent;color:var(--ink);
+    padding:9px 14px;border-radius:12px;
+    font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;
+    cursor:pointer;transition:all .15s ease;
+  }
+  .choice:hover{border-color:var(--amber-deep);}
+  .choice.active{background:var(--ink);border-color:var(--ink);color:var(--parchment);}
+  .choice .n{display:block;font-size:10px;font-weight:500;opacity:0.7;margin-top:1px;}
+
+  .slider-wrap{
+    background:#fffdf7;
+    border:1.5px solid var(--parchment-dim);
+    border-radius:14px;
+    padding:14px 16px 12px;
+  }
+  .slider-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .slider-top .slabel{font-size:13.5px;font-weight:600;color:var(--ink);}
+  .slider-top .sval{font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--amber-deep);font-size:15px;}
+  input[type="range"]{
+    -webkit-appearance:none;width:100%;height:6px;border-radius:6px;
+    background:var(--parchment-dim);outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:var(--ink);cursor:pointer;border:3px solid var(--amber);
+    margin-top:0px;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:22px;height:22px;border-radius:50%;background:var(--ink);
+    cursor:pointer;border:3px solid var(--amber);
+  }
+  .slider-ends{display:flex;justify-content:space-between;font-size:10.5px;color:#8a7f5f;margin-top:4px;}
+
+  .start-btn{
+    width:100%;margin-top:6px;background:var(--ink);color:var(--parchment);
+    border:none;padding:15px;border-radius:14px;
+    font-family:'Fraunces',serif;font-weight:600;font-size:17px;
+    cursor:pointer;transition:transform .12s ease, background .15s ease;
+  }
+  .start-btn:hover{background:var(--amber-deep);}
+  .start-btn:active{transform:scale(0.98);}
+
+  .hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-family:'IBM Plex Mono',monospace;}
+  .hud .stat{text-align:center;}
+  .hud .stat .val{font-size:20px;font-weight:700;color:var(--ink);}
+  .hud .stat .lbl{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7f5f;}
+  .lives{font-size:16px;letter-spacing:2px;}
+  .lives .lost{opacity:0.2;}
+
+  .timerbar{height:6px;border-radius:6px;background:var(--parchment-dim);overflow:hidden;margin-bottom:20px;}
+  .timerbar .fill{height:100%;width:100%;background:var(--sage);border-radius:6px;transition:width 0.1s linear, background .3s ease;}
+
+  .mode-badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;background:var(--ink);color:var(--parchment);padding:4px 10px;border-radius:20px;margin-bottom:6px;margin-right:6px;}
+  .level-badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;background:var(--sage-deep);color:var(--parchment);padding:4px 10px;border-radius:20px;margin-bottom:12px;}
+
+  .prompt{min-height:64px;margin:6px 0 18px;}
+  .prompt .def{font-family:'Fraunces',serif;font-size:19px;line-height:1.4;font-weight:500;}
+  .prompt .sentence{font-family:'Fraunces',serif;font-size:19px;line-height:1.45;font-weight:500;}
+  .prompt .sentence .gap{display:inline-block;min-width:70px;border-bottom:3px dotted var(--ink-softer);}
+  .prompt .cat{font-size:11px;color:#8a7f5f;text-transform:uppercase;letter-spacing:0.08em;margin-top:6px;}
+
+  .speak-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .speak-btn{background:var(--sage);color:var(--parchment);border:none;width:46px;height:46px;border-radius:50%;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s ease;flex-shrink:0;}
+  .speak-btn:hover{transform:scale(1.06);}
+  .speak-btn:active{transform:scale(0.95);}
+  .speak-hint{font-size:13px;color:#5a5240;}
+
+  .tiles{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0 20px;}
+  .tile{width:36px;height:44px;border-radius:8px;background:var(--ink);color:var(--parchment);font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;text-transform:uppercase;transition:transform .35s ease, background .2s ease;transform-style:preserve-3d;}
+  .tile.empty{background:var(--parchment-dim);color:transparent;border:1.5px dashed #cfc4a3;}
+  .tile.scramble{background:var(--amber-deep);}
+  .tile.correct{background:var(--sage-deep);}
+  .tile.wrong{background:var(--coral);}
+  .tile.flip{animation:flipTile .5s ease;}
+  @keyframes flipTile{0%{transform:rotateX(0deg);}50%{transform:rotateX(90deg);}100%{transform:rotateX(0deg);}}
+
+  .answer-row{display:flex;gap:10px;}
+  .answer-row input{flex:1;padding:14px 16px;border-radius:12px;border:2px solid var(--parchment-dim);background:#fffdf7;font-family:'IBM Plex Mono',monospace;font-size:17px;color:var(--ink);outline:none;transition:border-color .15s ease;}
+  .answer-row input:focus{border-color:var(--amber-deep);}
+  .answer-row button.submit{background:var(--ink);color:var(--parchment);border:none;padding:0 20px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;}
+  .answer-row button.submit:hover{background:var(--amber-deep);}
+
+  .toolrow{display:flex;justify-content:space-between;margin-top:14px;}
+  .toolrow button{background:none;border:none;color:#8a7f5f;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 4px;}
+  .toolrow button:hover{color:var(--ink);}
+
+  .feedback{text-align:center;font-family:'Fraunces',serif;font-weight:600;font-size:15px;min-height:22px;margin-top:10px;}
+  .feedback.good{color:var(--sage-deep);}
+  .feedback.bad{color:var(--coral);}
+
+  .summary h2{font-family:'Fraunces',serif;font-size:26px;margin:2px 0 4px;}
+  .summary .sub{color:#5a5240;font-size:14px;margin-bottom:22px;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:22px;}
+  .stat-grid .box{background:var(--ink);color:var(--parchment);border-radius:14px;padding:14px 8px;text-align:center;}
+  .stat-grid .box .v{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;}
+  .stat-grid .box .l{font-size:9.5px;text-transform:uppercase;letter-spacing:0.08em;color:var(--amber);margin-top:2px;}
+  .missed-list{margin-bottom:22px;}
+  .missed-list .mlabel{font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#8a7f5f;font-weight:600;margin-bottom:8px;}
+  .missed-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--parchment-dim);font-size:14px;}
+  .missed-item .w{font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--coral);}
+  .missed-item .d{color:#5a5240;font-size:12.5px;text-align:right;max-width:60%;}
+  .btnrow{display:flex;gap:10px;}
+  .btnrow button{flex:1;padding:14px;border-radius:12px;border:none;font-family:'Fraunces',serif;font-weight:600;font-size:15px;cursor:pointer;}
+  .btnrow .again{background:var(--ink);color:var(--parchment);}
+  .btnrow .again:hover{background:var(--amber-deep);}
+  .btnrow .menu{background:var(--parchment-dim);color:var(--ink);}
+  .btnrow .menu:hover{background:#ded4b4;}
+
+  .hidden{display:none !important;}
+  .foot-note{text-align:center;color:#8f97b8;font-size:11.5px;margin-top:16px;line-height:1.5;}
+
+  @media (prefers-reduced-motion: reduce){.tile.flip{animation:none;}.start-btn,.speak-btn{transition:none;}}
+  @media (max-width:420px){.tile{width:28px;height:36px;font-size:14px;}.stat-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">
+    <h1>Spell<em>Dash</em></h1>
+    <div class="tag">Y7 → IGCSE Word Lab</div>
+  </div>
+
+  <div class="card">
+
+    <div id="screen-setup" class="setup">
+      <h2>Choose your round</h2>
+      <p class="sub">Pick a level to stretch into, a subject, a mode, and how long you get per word.</p>
+
+      <div class="group">
+        <label class="glabel">Level</label>
+        <div class="choice-row" id="levelChoices">
+          <button class="choice" data-level="easy">Easy<span class="n">Y7–Y8</span></button>
+          <button class="choice active" data-level="medium">Medium<span class="n">Y9–Y10</span></button>
+          <button class="choice" data-level="hard">Hard<span class="n">Y11 & IGCSE</span></button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="glabel">Subject</label>
+        <div class="choice-row" id="catChoices">
+          <button class="choice active" data-cat="all">All subjects</button>
+          <button class="choice" data-cat="gen">Everyday & tricky</button>
+          <button class="choice" data-cat="hom">Confusables</button>
+          <button class="choice" data-cat="sci">Science</button>
+          <button class="choice" data-cat="geo">Geography</button>
+          <button class="choice" data-cat="eng">English</button>
+          <button class="choice" data-cat="math">Maths</button>
+          <button class="choice" data-cat="hist">History</button>
+          <button class="choice" data-cat="ict">Computing</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="glabel">Mode</label>
+        <div class="choice-row" id="modeChoices">
+          <button class="choice active" data-mode="dictation">Dictation<span class="n">hear it, spell it</span></button>
+          <button class="choice" data-mode="define">Definition<span class="n">read it, spell it</span></button>
+          <button class="choice" data-mode="scramble">Scramble<span class="n">unjumble it</span></button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="glabel">Time per word</label>
+        <div class="slider-wrap">
+          <div class="slider-top"><span class="slabel">Thinking time</span><span class="sval" id="timeVal">15s</span></div>
+          <input type="range" id="timeSlider" min="5" max="45" step="1" value="15">
+          <div class="slider-ends"><span>5s · fast</span><span>45s · relaxed</span></div>
+        </div>
+      </div>
+
+      <button class="start-btn" id="startBtn">Start round →</button>
+      <div class="foot-note">This file runs entirely offline once downloaded — pronunciation needs a browser voice, everything else works with no internet at all.</div>
+    </div>
+
+    <div id="screen-game" class="hidden">
+      <div class="hud">
+        <div class="stat"><div class="val" id="hudScore">0</div><div class="lbl">Score</div></div>
+        <div class="stat"><div class="val lives" id="hudLives">●●●</div><div class="lbl">Lives</div></div>
+        <div class="stat"><div class="val" id="hudStreak">0</div><div class="lbl">Streak</div></div>
+      </div>
+      <div class="timerbar"><div class="fill" id="timerFill"></div></div>
+
+      <div><span id="modeBadge" class="mode-badge">Dictation</span><span id="levelBadge" class="level-badge">Medium</span></div>
+
+      <div class="prompt" id="promptArea"></div>
+      <div class="tiles" id="tiles"></div>
+
+      <div class="answer-row">
+        <input id="answerInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the word…">
+        <button class="submit" id="submitBtn">Enter</button>
+      </div>
+
+      <div class="toolrow">
+        <button id="hintBtn">💡 Hint (−3 pts)</button>
+        <button id="skipBtn">Skip word →</button>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div id="screen-summary" class="hidden summary">
+      <h2 id="summaryTitle">Round complete</h2>
+      <div class="sub" id="summarySub"></div>
+      <div class="stat-grid">
+        <div class="box"><div class="v" id="sumScore">0</div><div class="l">Score</div></div>
+        <div class="box"><div class="v" id="sumAcc">0%</div><div class="l">Accuracy</div></div>
+        <div class="box"><div class="v" id="sumStreak">0</div><div class="l">Best streak</div></div>
+      </div>
+      <div class="missed-list" id="missedWrap">
+        <div class="mlabel">Words to revisit</div>
+        <div id="missedItems"></div>
+      </div>
+      <div class="btnrow">
+        <button class="menu" id="menuBtn">Change settings</button>
+        <button class="again" id="againBtn">Play again</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ================= WORD BANK ================= */
+/* lvl: easy (Y7-8) / medium (Y9-10) / hard (Y11 & IGCSE)
+   c: gen (everyday & tricky), hom (confusables), sci, geo, eng, math, hist, ict */
+const WORDS = [
+/* ---------------- EASY (Y7-Y8) ---------------- */
+{w:"because",d:"For the reason that.",c:"gen",lvl:"easy"},
+{w:"believe",d:"To accept something as true.",c:"gen",lvl:"easy"},
+{w:"receive",d:"To be given or get something.",c:"gen",lvl:"easy"},
+{w:"friend",d:"A person you know well and like.",c:"gen",lvl:"easy"},
+{w:"weird",d:"Strange or unusual.",c:"gen",lvl:"easy"},
+{w:"though",d:"Despite the fact that.",c:"gen",lvl:"easy"},
+{w:"through",d:"Moving in one side and out of the other.",c:"gen",lvl:"easy"},
+{w:"enough",d:"As much as needed.",c:"gen",lvl:"easy"},
+{w:"height",d:"How tall something is.",c:"gen",lvl:"easy"},
+{w:"neighbour",d:"Someone who lives near you.",c:"gen",lvl:"easy"},
+{w:"calendar",d:"A chart showing the days, weeks and months of a year.",c:"gen",lvl:"easy"},
+{w:"different",d:"Not the same as another.",c:"gen",lvl:"easy"},
+{w:"favourite",d:"Liked more than any other.",c:"gen",lvl:"easy"},
+{w:"surprise",d:"An unexpected event or feeling.",c:"gen",lvl:"easy"},
+{w:"actually",d:"In fact; really.",c:"gen",lvl:"easy"},
+{w:"probably",d:"Almost certainly.",c:"gen",lvl:"easy"},
+{w:"beautiful",d:"Very pleasing to look at.",c:"gen",lvl:"easy"},
+{w:"disappear",d:"To stop being visible.",c:"gen",lvl:"easy"},
+{w:"interrupt",d:"To stop someone while they are speaking or doing something.",c:"gen",lvl:"easy"},
+{w:"remember",d:"To keep something in your mind.",c:"gen",lvl:"easy"},
+
+{w:"your",d:"Belonging to you.",c:"hom",lvl:"easy",sentence:"Is this ____ pencil case?"},
+{w:"youre",real:"you're",d:"A short way of saying 'you are'.",c:"hom",lvl:"easy",sentence:"____ going to love this."},
+{w:"its",d:"Belonging to it.",c:"hom",lvl:"easy",sentence:"The dog wagged ____ tail."},
+{w:"itsapost",real:"it's",d:"A short way of saying 'it is' or 'it has'.",c:"hom",lvl:"easy",sentence:"____ raining outside today."},
+{w:"too",d:"Also, or more than enough.",c:"hom",lvl:"easy",sentence:"Can I come ____?"},
+{w:"hear",d:"To notice a sound with your ears.",c:"hom",lvl:"easy",sentence:"Did you ____ that noise?"},
+{w:"wear",d:"To have clothes on your body.",c:"hom",lvl:"easy",sentence:"What will you ____ tomorrow?"},
+{w:"brake",d:"A device used to slow down or stop a vehicle.",c:"hom",lvl:"easy",sentence:"Press the ____ gently on ice."},
+{w:"meet",d:"To come together with someone.",c:"hom",lvl:"easy",sentence:"Let's ____ at the gate."},
+{w:"write",d:"To form letters or words on a surface.",c:"hom",lvl:"easy",sentence:"Please ____ your name here."},
+{w:"whole",d:"Complete; all of something.",c:"hom",lvl:"easy",sentence:"He ate the ____ pizza."},
+{w:"piece",d:"A part of something larger.",c:"hom",lvl:"easy",sentence:"Can I have a ____ of cake?"},
+{w:"know",d:"To have information in your mind.",c:"hom",lvl:"easy",sentence:"Do you ____ the answer?"},
+{w:"buy",d:"To get something by paying money.",c:"hom",lvl:"easy",sentence:"I need to ____ new shoes."},
+{w:"allowed",d:"Given permission.",c:"hom",lvl:"easy",sentence:"You are not ____ in there."},
+{w:"bored",d:"Feeling weary because something is not interesting.",c:"hom",lvl:"easy",sentence:"I feel ____ on rainy days."},
+{w:"threw",d:"Past tense of 'throw'.",c:"hom",lvl:"easy",sentence:"She ____ the ball to me."},
+{w:"plain",d:"Simple, with no pattern or decoration.",c:"hom",lvl:"easy",sentence:"He wore a ____ white shirt."},
+{w:"flower",d:"The colourful part of a plant that produces seeds.",c:"hom",lvl:"easy",sentence:"She picked a ____ from the garden."},
+{w:"weight",d:"How heavy something is.",c:"hom",lvl:"easy",sentence:"What is the ____ of this box?"},
+
+{w:"organ",d:"A part of the body with a particular job, such as the heart.",c:"sci",lvl:"easy"},
+{w:"tissue",d:"A group of similar cells that work together.",c:"sci",lvl:"easy"},
+{w:"habitat",d:"The natural home of an animal or plant.",c:"sci",lvl:"easy"},
+{w:"predator",d:"An animal that hunts other animals for food.",c:"sci",lvl:"easy"},
+{w:"herbivore",d:"An animal that only eats plants.",c:"sci",lvl:"easy"},
+{w:"carnivore",d:"An animal that only eats meat.",c:"sci",lvl:"easy"},
+{w:"vertebrate",d:"An animal with a backbone.",c:"sci",lvl:"easy"},
+{w:"invertebrate",d:"An animal without a backbone.",c:"sci",lvl:"easy"},
+{w:"solid",d:"A state of matter with a fixed shape and volume.",c:"sci",lvl:"easy"},
+{w:"liquid",d:"A state of matter that flows and takes the shape of its container.",c:"sci",lvl:"easy"},
+{w:"mixture",d:"Two or more substances combined but not chemically joined.",c:"sci",lvl:"easy"},
+{w:"compound",d:"A substance made of two or more elements chemically joined.",c:"sci",lvl:"easy"},
+{w:"element",d:"A pure substance made of only one type of atom.",c:"sci",lvl:"easy"},
+{w:"force",d:"A push or pull on an object.",c:"sci",lvl:"easy"},
+{w:"energy",d:"The ability to do work or cause change.",c:"sci",lvl:"easy"},
+{w:"circuit",d:"A complete path that an electric current can flow around.",c:"sci",lvl:"easy"},
+{w:"magnet",d:"An object that attracts iron and steel.",c:"sci",lvl:"easy"},
+{w:"friction",d:"A force that slows moving objects when surfaces rub together.",c:"sci",lvl:"easy"},
+{w:"reflection",d:"Light bouncing off a surface.",c:"sci",lvl:"easy"},
+{w:"current",d:"The flow of electric charge through a wire.",c:"sci",lvl:"easy"},
+
+{w:"continent",d:"One of the world's main large land masses.",c:"geo",lvl:"easy"},
+{w:"equator",d:"An imaginary line around the middle of the Earth.",c:"geo",lvl:"easy"},
+{w:"climate",d:"The usual weather conditions of a place over time.",c:"geo",lvl:"easy"},
+{w:"rainforest",d:"A dense forest found in areas of heavy rainfall.",c:"geo",lvl:"easy"},
+{w:"drought",d:"A long period with little or no rain.",c:"geo",lvl:"easy"},
+{w:"volcano",d:"A mountain that can erupt with lava, ash and gas.",c:"geo",lvl:"easy"},
+{w:"earthquake",d:"A sudden shaking of the ground caused by moving rock.",c:"geo",lvl:"easy"},
+{w:"glacier",d:"A large, slow-moving mass of ice.",c:"geo",lvl:"easy"},
+{w:"coastline",d:"The shape of the land along the sea.",c:"geo",lvl:"easy"},
+{w:"population",d:"The number of people living in a place.",c:"geo",lvl:"easy"},
+{w:"settlement",d:"A place where people have made their homes.",c:"geo",lvl:"easy"},
+{w:"agriculture",d:"The practice of farming.",c:"geo",lvl:"easy"},
+{w:"erosion",d:"The gradual wearing away of land by wind or water.",c:"geo",lvl:"easy"},
+{w:"delta",d:"Land formed where a river splits and meets the sea.",c:"geo",lvl:"easy"},
+{w:"peninsula",d:"A piece of land almost surrounded by water.",c:"geo",lvl:"easy"},
+{w:"hemisphere",d:"Half of the Earth, usually divided north or south.",c:"geo",lvl:"easy"},
+{w:"latitude",d:"A line showing distance north or south of the equator.",c:"geo",lvl:"easy"},
+{w:"longitude",d:"A line showing distance east or west on the Earth.",c:"geo",lvl:"easy"},
+{w:"altitude",d:"The height of something above sea level.",c:"geo",lvl:"easy"},
+{w:"monsoon",d:"A seasonal wind that brings heavy rain to parts of Asia.",c:"geo",lvl:"easy"},
+
+{w:"adjective",d:"A word that describes a noun.",c:"eng",lvl:"easy"},
+{w:"adverb",d:"A word that describes a verb, adjective or another adverb.",c:"eng",lvl:"easy"},
+{w:"noun",d:"A word that names a person, place or thing.",c:"eng",lvl:"easy"},
+{w:"pronoun",d:"A word used in place of a noun, such as 'she' or 'it'.",c:"eng",lvl:"easy"},
+{w:"verb",d:"A word that describes an action or state.",c:"eng",lvl:"easy"},
+{w:"simile",d:"A comparison using 'like' or 'as'.",c:"eng",lvl:"easy"},
+{w:"rhyme",d:"Words that end with the same sound.",c:"eng",lvl:"easy"},
+{w:"stanza",d:"A group of lines forming a section of a poem.",c:"eng",lvl:"easy"},
+{w:"plot",d:"The main events of a story.",c:"eng",lvl:"easy"},
+{w:"setting",d:"The time and place in which a story happens.",c:"eng",lvl:"easy"},
+{w:"character",d:"A person in a story, play or film.",c:"eng",lvl:"easy"},
+{w:"genre",d:"A category of writing, such as horror or comedy.",c:"eng",lvl:"easy"},
+{w:"fiction",d:"Writing about imaginary events and people.",c:"eng",lvl:"easy"},
+{w:"nonfiction",d:"Writing based on real facts and events.",c:"eng",lvl:"easy"},
+{w:"punctuation",d:"Marks used in writing to separate sentences and clarify meaning.",c:"eng",lvl:"easy"},
+{w:"paragraph",d:"A distinct section of writing dealing with one idea.",c:"eng",lvl:"easy"},
+{w:"vocabulary",d:"The words known and used by a person.",c:"eng",lvl:"easy"},
+{w:"comprehension",d:"The ability to understand a text.",c:"eng",lvl:"easy"},
+{w:"prefix",d:"Letters added to the start of a word to change its meaning.",c:"eng",lvl:"easy"},
+{w:"suffix",d:"Letters added to the end of a word to change its meaning.",c:"eng",lvl:"easy"},
+
+{w:"multiply",d:"To find the total of a number added to itself a number of times.",c:"math",lvl:"easy"},
+{w:"divide",d:"To split into equal parts.",c:"math",lvl:"easy"},
+{w:"fraction",d:"A part of a whole number.",c:"math",lvl:"easy"},
+{w:"equation",d:"A statement that two things are equal.",c:"math",lvl:"easy"},
+{w:"average",d:"A typical value found by adding numbers and dividing by how many there are.",c:"math",lvl:"easy"},
+{w:"estimate",d:"A rough calculation of a value.",c:"math",lvl:"easy"},
+{w:"integer",d:"A whole number, positive, negative or zero.",c:"math",lvl:"easy"},
+{w:"negative",d:"A number less than zero.",c:"math",lvl:"easy"},
+{w:"positive",d:"A number greater than zero.",c:"math",lvl:"easy"},
+{w:"diameter",d:"The distance across a circle through its centre.",c:"math",lvl:"easy"},
+{w:"radius",d:"The distance from the centre of a circle to its edge.",c:"math",lvl:"easy"},
+{w:"area",d:"The amount of space inside a flat shape.",c:"math",lvl:"easy"},
+{w:"perimeter",d:"The total distance around the edge of a shape.",c:"math",lvl:"easy"},
+{w:"volume",d:"The amount of space a solid object takes up.",c:"math",lvl:"easy"},
+{w:"angle",d:"The space between two lines that meet at a point.",c:"math",lvl:"easy"},
+{w:"triangle",d:"A shape with three sides and three angles.",c:"math",lvl:"easy"},
+{w:"rectangle",d:"A four-sided shape with four right angles.",c:"math",lvl:"easy"},
+{w:"sequence",d:"A list of numbers following a rule.",c:"math",lvl:"easy"},
+{w:"pattern",d:"A repeated arrangement of shapes or numbers.",c:"math",lvl:"easy"},
+{w:"coordinate",d:"A pair of numbers showing a point's position on a grid.",c:"math",lvl:"easy"},
+
+{w:"century",d:"A period of one hundred years.",c:"hist",lvl:"easy"},
+{w:"monarchy",d:"A country ruled by a king or queen.",c:"hist",lvl:"easy"},
+{w:"empire",d:"A group of countries ruled by one power.",c:"hist",lvl:"easy"},
+{w:"invasion",d:"An act of entering a place by force.",c:"hist",lvl:"easy"},
+{w:"revolution",d:"A sudden, major change, often to a government.",c:"hist",lvl:"easy"},
+{w:"treaty",d:"A formal agreement between countries.",c:"hist",lvl:"easy"},
+{w:"colony",d:"A country or area controlled by another country.",c:"hist",lvl:"easy"},
+{w:"ancient",d:"Belonging to a very distant time in the past.",c:"hist",lvl:"easy"},
+{w:"medieval",d:"Relating to the Middle Ages.",c:"hist",lvl:"easy"},
+{w:"industrial",d:"Relating to industry and manufacturing.",c:"hist",lvl:"easy"},
+{w:"democracy",d:"A system of government by the whole population, usually through elected representatives.",c:"hist",lvl:"easy"},
+{w:"dictator",d:"A ruler with total power over a country.",c:"hist",lvl:"easy"},
+{w:"alliance",d:"A union between groups for a common purpose.",c:"hist",lvl:"easy"},
+{w:"rebellion",d:"An act of resistance against authority.",c:"hist",lvl:"easy"},
+{w:"monument",d:"A structure built to remember a person or event.",c:"hist",lvl:"easy"},
+{w:"artefact",d:"An object made by people in the past that is of historical interest.",c:"hist",lvl:"easy"},
+{w:"civilisation",d:"A developed and organised society.",c:"hist",lvl:"easy"},
+{w:"pharaoh",d:"A ruler of ancient Egypt.",c:"hist",lvl:"easy"},
+{w:"gladiator",d:"A fighter in ancient Rome who fought for public entertainment.",c:"hist",lvl:"easy"},
+{w:"knight",d:"A medieval soldier who served a lord, usually on horseback.",c:"hist",lvl:"easy"},
+
+{w:"software",d:"The programs and instructions used by a computer.",c:"ict",lvl:"easy"},
+{w:"hardware",d:"The physical parts of a computer system.",c:"ict",lvl:"easy"},
+{w:"keyboard",d:"A device with keys used to type into a computer.",c:"ict",lvl:"easy"},
+{w:"monitor",d:"A screen that displays a computer's output.",c:"ict",lvl:"easy"},
+{w:"database",d:"An organised collection of data stored on a computer.",c:"ict",lvl:"easy"},
+{w:"internet",d:"A global network connecting computers.",c:"ict",lvl:"easy"},
+{w:"network",d:"A group of connected computers or devices.",c:"ict",lvl:"easy"},
+{w:"password",d:"A secret word or phrase used to access something.",c:"ict",lvl:"easy"},
+{w:"download",d:"To copy data from the internet onto a device.",c:"ict",lvl:"easy"},
+{w:"upload",d:"To send data from a device onto the internet.",c:"ict",lvl:"easy"},
+{w:"browser",d:"A program used to view websites.",c:"ict",lvl:"easy"},
+{w:"document",d:"A file containing written text.",c:"ict",lvl:"easy"},
+{w:"spreadsheet",d:"A document organised into rows and columns for data and calculations.",c:"ict",lvl:"easy"},
+{w:"algorithm",d:"A set of step-by-step instructions to solve a problem.",c:"ict",lvl:"easy"},
+{w:"programming",d:"Writing instructions for a computer to follow.",c:"ict",lvl:"easy"},
+{w:"cursor",d:"The marker on a screen showing where text will appear.",c:"ict",lvl:"easy"},
+{w:"folder",d:"A place on a computer used to store files.",c:"ict",lvl:"easy"},
+{w:"storage",d:"Space used to keep data on a device.",c:"ict",lvl:"easy"},
+{w:"wireless",d:"Using radio signals rather than cables to connect.",c:"ict",lvl:"easy"},
+{w:"username",d:"A name used to identify a person on a computer system.",c:"ict",lvl:"easy"},
+
+/* ---------------- MEDIUM (Y9-Y10) ---------------- */
+{w:"definite",d:"Certain; without doubt.",c:"gen",lvl:"medium"},
+{w:"existence",d:"The state of being real or alive.",c:"gen",lvl:"medium"},
+{w:"independent",d:"Free from outside control.",c:"gen",lvl:"medium"},
+{w:"argument",d:"A set of reasons given to support an idea or claim (not just a disagreement).",c:"gen",lvl:"medium"},
+{w:"apparent",d:"Easy to notice or understand; seeming to be true.",c:"gen",lvl:"medium"},
+{w:"category",d:"A class or division of things with shared characteristics.",c:"gen",lvl:"medium"},
+{w:"characteristic",d:"A typical quality or feature that helps describe a person or thing.",c:"gen",lvl:"medium"},
+{w:"commitment",d:"A pledge or firm decision to do something.",c:"gen",lvl:"medium"},
+{w:"consistent",d:"Always acting or behaving in the same way.",c:"gen",lvl:"medium"},
+{w:"correspond",d:"To match up with, or be similar to, something else.",c:"gen",lvl:"medium"},
+{w:"curiosity",d:"A strong desire to know or learn something.",c:"gen",lvl:"medium"},
+{w:"dilemma",d:"A difficult situation where you must choose between two options, both with downsides.",c:"gen",lvl:"medium"},
+{w:"emphasise",d:"To stress something or draw special attention to it.",c:"gen",lvl:"medium"},
+{w:"fulfil",d:"To carry out or complete something, such as a promise or a duty.",c:"gen",lvl:"medium"},
+{w:"hierarchy",d:"A system in which people or things are ranked.",c:"gen",lvl:"medium"},
+{w:"immediate",d:"Happening or done at once.",c:"gen",lvl:"medium"},
+{w:"inevitable",d:"Certain to happen; unavoidable.",c:"gen",lvl:"medium"},
+{w:"jealousy",d:"A feeling of envy towards someone's advantages.",c:"gen",lvl:"medium"},
+{w:"leisure",d:"Free time used for enjoyment.",c:"gen",lvl:"medium"},
+{w:"opportunity",d:"A chance to do something.",c:"gen",lvl:"medium"},
+
+{w:"bought",d:"Past tense of 'buy'.",c:"hom",lvl:"medium",sentence:"She ____ a new bag yesterday."},
+{w:"brought",d:"Past tense of 'bring'.",c:"hom",lvl:"medium",sentence:"He ____ his own lunch today."},
+{w:"quiet",d:"Making little or no noise.",c:"hom",lvl:"medium",sentence:"Please be ____ in the library."},
+{w:"quite",d:"To a certain extent; fairly.",c:"hom",lvl:"medium",sentence:"That film was ____ good."},
+{w:"lose",d:"To no longer have something.",c:"hom",lvl:"medium",sentence:"Don't ____ your ticket."},
+{w:"loose",d:"Not firmly fixed in place.",c:"hom",lvl:"medium",sentence:"This screw feels ____."},
+{w:"than",d:"Used to compare two things.",c:"hom",lvl:"medium",sentence:"She is taller ____ her brother."},
+{w:"then",d:"At that time, or next in a sequence.",c:"hom",lvl:"medium",sentence:"We ate lunch, ____ went outside."},
+{w:"advice",d:"A recommendation about what to do (the noun).",c:"hom",lvl:"medium",sentence:"Thanks for the good ____."},
+{w:"advise",d:"To recommend something (the verb).",c:"hom",lvl:"medium",sentence:"I ____ you to leave early."},
+{w:"desert",d:"A dry, barren area of land.",c:"hom",lvl:"medium",sentence:"Camels cross the ____ easily."},
+{w:"dessert",d:"A sweet course eaten at the end of a meal.",c:"hom",lvl:"medium",sentence:"We shared a chocolate ____."},
+{w:"altar",d:"A table used for religious ceremonies.",c:"hom",lvl:"medium",sentence:"Candles stood on the ____."},
+{w:"dual",d:"Consisting of two parts.",c:"hom",lvl:"medium",sentence:"The car has ____ controls."},
+{w:"duel",d:"A formal fight between two people.",c:"hom",lvl:"medium",sentence:"The knights fought a ____."},
+{w:"envelope",d:"A paper covering used to hold a letter.",c:"hom",lvl:"medium",sentence:"Seal the letter in an ____."},
+{w:"licence",d:"An official document giving permission (the noun).",c:"hom",lvl:"medium",sentence:"He needs a driving ____."},
+{w:"license",d:"To give official permission (the verb).",c:"hom",lvl:"medium",sentence:"The council will ____ the shop."},
+{w:"morale",d:"The confidence or spirit of a group.",c:"hom",lvl:"medium",sentence:"The win boosted team ____."},
+{w:"precede",d:"To come before something in time or order.",c:"hom",lvl:"medium",sentence:"A storm can ____ a power cut."},
+
+{w:"acceleration",d:"The rate at which speed increases.",c:"sci",lvl:"medium"},
+{w:"density",d:"The mass of a substance per unit of volume.",c:"sci",lvl:"medium"},
+{w:"concentration",d:"The amount of a substance in a given volume.",c:"sci",lvl:"medium"},
+{w:"conductor",d:"A material that allows heat or electricity to pass through easily.",c:"sci",lvl:"medium"},
+{w:"insulator",d:"A material that heat or electricity cannot easily pass through.",c:"sci",lvl:"medium"},
+{w:"voltage",d:"A measure of electrical potential difference.",c:"sci",lvl:"medium"},
+{w:"resistance",d:"The opposition a material offers to electric current.",c:"sci",lvl:"medium"},
+{w:"reactive",d:"Likely to take part readily in chemical reactions.",c:"sci",lvl:"medium"},
+{w:"dissolve",d:"To become mixed completely with a liquid, forming a solution.",c:"sci",lvl:"medium"},
+{w:"solute",d:"A substance that dissolves in a solvent.",c:"sci",lvl:"medium"},
+{w:"solvent",d:"A liquid in which another substance dissolves.",c:"sci",lvl:"medium"},
+{w:"saturated",d:"Unable to dissolve any more of a substance.",c:"sci",lvl:"medium"},
+{w:"acidic",d:"Having the properties of an acid.",c:"sci",lvl:"medium"},
+{w:"alkaline",d:"Having a pH greater than seven; a base dissolved in water.",c:"sci",lvl:"medium"},
+{w:"indicator",d:"A substance that changes colour to show acidity or alkalinity.",c:"sci",lvl:"medium"},
+{w:"chromatography",d:"A method used to separate mixtures based on solubility.",c:"sci",lvl:"medium"},
+{w:"momentum",d:"The quantity of motion an object has, based on mass and velocity.",c:"sci",lvl:"medium"},
+{w:"wavelength",d:"The distance between two identical points on a wave.",c:"sci",lvl:"medium"},
+{w:"frequency",d:"The number of wave cycles that pass a point each second.",c:"sci",lvl:"medium"},
+{w:"amplitude",d:"The maximum height of a wave from its resting position.",c:"sci",lvl:"medium"},
+
+{w:"irrigation",d:"Supplying land with water using channels or pipes.",c:"geo",lvl:"medium"},
+{w:"cultivation",d:"The preparation of land for growing crops.",c:"geo",lvl:"medium"},
+{w:"subsistence",d:"Farming that produces just enough for a family's own needs.",c:"geo",lvl:"medium"},
+{w:"commodity",d:"A raw material or product that can be bought or sold.",c:"geo",lvl:"medium"},
+{w:"industrialisation",d:"The development of industries in a country or region.",c:"geo",lvl:"medium"},
+{w:"infrastructure",d:"The basic physical systems of a place, such as roads and power.",c:"geo",lvl:"medium"},
+{w:"emigrate",d:"To leave one's own country to live elsewhere.",c:"geo",lvl:"medium"},
+{w:"immigrate",d:"To come to live permanently in a new country.",c:"geo",lvl:"medium"},
+{w:"indigenous",d:"Originating naturally in a particular place.",c:"geo",lvl:"medium"},
+{w:"renewable",d:"A resource that can be replaced naturally and does not run out.",c:"geo",lvl:"medium"},
+{w:"famine",d:"An extreme scarcity of food in a region.",c:"geo",lvl:"medium"},
+{w:"refugee",d:"A person forced to leave their country, often due to conflict.",c:"geo",lvl:"medium"},
+{w:"floodplain",d:"Flat land next to a river that can flood.",c:"geo",lvl:"medium"},
+{w:"watershed",d:"An area of land where all the rainwater drains into one particular river or lake.",c:"geo",lvl:"medium"},
+{w:"topography",d:"The shape and physical features of an area of land, such as its hills, valleys and rivers.",c:"geo",lvl:"medium"},
+{w:"coastal",d:"Relating to or near a coast.",c:"geo",lvl:"medium"},
+{w:"tributary",d:"A stream or river that joins a larger river.",c:"geo",lvl:"medium"},
+{w:"estuary",d:"The tidal mouth of a large river where it meets the sea.",c:"geo",lvl:"medium"},
+{w:"isthmus",d:"A narrow strip of land connecting two larger land areas.",c:"geo",lvl:"medium"},
+{w:"canyon",d:"A deep valley with steep sides, usually carved out by a river over time.",c:"geo",lvl:"medium"},
+
+{w:"antagonist",d:"A character who opposes the main character.",c:"eng",lvl:"medium"},
+{w:"connotation",d:"The feeling or idea a word suggests, beyond its exact dictionary meaning.",c:"eng",lvl:"medium"},
+{w:"denotation",d:"The literal, dictionary meaning of a word.",c:"eng",lvl:"medium"},
+{w:"imagery",d:"Descriptive language that appeals to the senses.",c:"eng",lvl:"medium"},
+{w:"tone",d:"The general attitude or feeling a writer expresses.",c:"eng",lvl:"medium"},
+{w:"mood",d:"The atmosphere a piece of writing creates for the reader.",c:"eng",lvl:"medium"},
+{w:"motif",d:"A recurring idea or image in a text.",c:"eng",lvl:"medium"},
+{w:"theme",d:"A central idea or message explored in a text.",c:"eng",lvl:"medium"},
+{w:"allusion",d:"An indirect reference to another work, person or event.",c:"eng",lvl:"medium"},
+{w:"irony",d:"A contrast between what is expected and what actually happens.",c:"eng",lvl:"medium"},
+{w:"satire",d:"Writing that uses humour to criticise people or ideas.",c:"eng",lvl:"medium"},
+{w:"parody",d:"An imitation of a work, style or person for comic effect.",c:"eng",lvl:"medium"},
+{w:"verse",d:"Writing arranged with a rhythm; a section of a poem.",c:"eng",lvl:"medium"},
+{w:"prose",d:"Ordinary written language, not in verse.",c:"eng",lvl:"medium"},
+{w:"monologue",d:"A long speech by one character in a play.",c:"eng",lvl:"medium"},
+{w:"dialect",d:"A form of a language spoken in a particular area or group.",c:"eng",lvl:"medium"},
+{w:"register",d:"How formal or informal a piece of language is.",c:"eng",lvl:"medium"},
+{w:"rhetoric",d:"Language used skilfully to persuade people or create a particular effect.",c:"eng",lvl:"medium"},
+{w:"persuasive",d:"Writing intended to convince the reader of something.",c:"eng",lvl:"medium"},
+{w:"context",d:"The circumstances that form the setting for an event or idea.",c:"eng",lvl:"medium"},
+
+{w:"ratio",d:"A relationship showing how many times one value contains another.",c:"math",lvl:"medium"},
+{w:"proportion",d:"A part or share considered in relation to a whole.",c:"math",lvl:"medium"},
+{w:"algebra",d:"The branch of maths using letters to represent numbers.",c:"math",lvl:"medium"},
+{w:"expression",d:"A group of numbers, symbols and operators without an equals sign.",c:"math",lvl:"medium"},
+{w:"inequality",d:"A statement that one value is not equal to another.",c:"math",lvl:"medium"},
+{w:"gradient",d:"A measure of how steep a line is.",c:"math",lvl:"medium"},
+{w:"intercept",d:"The point where a line crosses an axis.",c:"math",lvl:"medium"},
+{w:"function",d:"A rule that assigns each input exactly one output.",c:"math",lvl:"medium"},
+{w:"variable",d:"A letter used to represent an unknown or changeable value.",c:"math",lvl:"medium"},
+{w:"constant",d:"A fixed value that does not change.",c:"math",lvl:"medium"},
+{w:"formula",d:"A rule expressed using symbols or numbers.",c:"math",lvl:"medium"},
+{w:"factorise",d:"To write an expression as a product of its factors.",c:"math",lvl:"medium"},
+{w:"expand",d:"To multiply out brackets in an expression.",c:"math",lvl:"medium"},
+{w:"simplify",d:"To write in the simplest possible form.",c:"math",lvl:"medium"},
+{w:"indices",d:"A power that a number is raised to, like the small 2 in 5².",c:"math",lvl:"medium"},
+{w:"bearing",d:"A direction measured clockwise from north, in degrees.",c:"math",lvl:"medium"},
+{w:"vector",d:"A quantity with both size and direction.",c:"math",lvl:"medium"},
+{w:"transformation",d:"A change to a shape's position, size or orientation.",c:"math",lvl:"medium"},
+{w:"rotation",d:"A transformation that turns a shape around a fixed point.",c:"math",lvl:"medium"},
+{w:"reflection",d:"A transformation that flips a shape over a line.",c:"math",lvl:"medium"},
+
+{w:"totalitarian",d:"A system of government that controls almost every part of people's lives, including what they think and say.",c:"hist",lvl:"medium"},
+{w:"propaganda",d:"Biased information used to promote a political cause.",c:"hist",lvl:"medium"},
+{w:"appeasement",d:"The policy of giving in to demands to avoid conflict.",c:"hist",lvl:"medium"},
+{w:"armistice",d:"An agreement to stop fighting.",c:"hist",lvl:"medium"},
+{w:"blockade",d:"An action to seal off a place, preventing goods or people passing.",c:"hist",lvl:"medium"},
+{w:"casualty",d:"A person killed or injured in a war or accident.",c:"hist",lvl:"medium"},
+{w:"conscription",d:"Being legally required to join the armed forces, whether you want to or not.",c:"hist",lvl:"medium"},
+{w:"deportation",d:"The forced removal of a person from a country.",c:"hist",lvl:"medium"},
+{w:"insurgent",d:"A person fighting against their own country's government or ruling power.",c:"hist",lvl:"medium"},
+{w:"mobilisation",d:"Preparing and organising troops for active service.",c:"hist",lvl:"medium"},
+{w:"occupation",d:"Control of a territory by a foreign military force.",c:"hist",lvl:"medium"},
+{w:"partition",d:"The division of a country into separate parts.",c:"hist",lvl:"medium"},
+{w:"rationing",d:"The controlled distribution of scarce goods, especially in wartime.",c:"hist",lvl:"medium"},
+{w:"reconnaissance",d:"Military observation of a region to gather information.",c:"hist",lvl:"medium"},
+{w:"sanction",d:"A penalty imposed to enforce a rule or law.",c:"hist",lvl:"medium"},
+{w:"sovereignty",d:"A country's full right to govern itself without outside control.",c:"hist",lvl:"medium"},
+{w:"stalemate",d:"A situation in which no further progress can be made.",c:"hist",lvl:"medium"},
+{w:"testimony",d:"A formal statement given as evidence.",c:"hist",lvl:"medium"},
+{w:"constitution",d:"The system of principles by which a country is governed.",c:"hist",lvl:"medium"},
+{w:"legislation",d:"Laws made by a governing body.",c:"hist",lvl:"medium"},
+
+{w:"encryption",d:"The process of converting data into a coded form.",c:"ict",lvl:"medium"},
+{w:"bandwidth",d:"The amount of data that can be transferred in a given time.",c:"ict",lvl:"medium"},
+{w:"protocol",d:"A set of rules governing data exchange between devices.",c:"ict",lvl:"medium"},
+{w:"firewall",d:"Software that blocks unauthorised access to a network.",c:"ict",lvl:"medium"},
+{w:"malware",d:"Software designed to damage or gain unauthorised access to a system.",c:"ict",lvl:"medium"},
+{w:"phishing",d:"Tricking people into revealing personal information online.",c:"ict",lvl:"medium"},
+{w:"compiler",d:"A program that converts code into a form a computer can run.",c:"ict",lvl:"medium"},
+{w:"iteration",d:"The repetition of a process, such as a loop in programming.",c:"ict",lvl:"medium"},
+{w:"debugging",d:"Finding and fixing errors in computer code.",c:"ict",lvl:"medium"},
+{w:"interface",d:"The point where a user interacts with a system.",c:"ict",lvl:"medium"},
+{w:"peripheral",d:"A device connected to a computer, such as a printer.",c:"ict",lvl:"medium"},
+{w:"binary",d:"A number system using only 0 and 1.",c:"ict",lvl:"medium"},
+{w:"pixel",d:"The smallest single point in a digital image.",c:"ict",lvl:"medium"},
+{w:"resolution",d:"The number of pixels that make up an image or screen.",c:"ict",lvl:"medium"},
+{w:"cache",d:"A temporary storage area for quick data access.",c:"ict",lvl:"medium"},
+{w:"server",d:"A computer that provides data or services to other computers.",c:"ict",lvl:"medium"},
+{w:"cloud",d:"Data storage and services accessed over the internet.",c:"ict",lvl:"medium"},
+{w:"authentication",d:"The process of proving a user's identity.",c:"ict",lvl:"medium"},
+{w:"cybersecurity",d:"The practice of protecting systems from digital attacks.",c:"ict",lvl:"medium"},
+{w:"syntax",d:"The set rules governing how code must be written.",c:"ict",lvl:"medium"},
+
+/* ---------------- HARD (Y11 & IGCSE) ---------------- */
+{w:"accommodate",d:"To provide lodging or sufficient space for.",c:"gen",lvl:"hard"},
+{w:"occurrence",d:"Something that happens; an incident.",c:"gen",lvl:"hard"},
+{w:"conscience",d:"An inner sense of what is right and wrong.",c:"gen",lvl:"hard"},
+{w:"vacuum",d:"A space entirely empty of matter.",c:"gen",lvl:"hard"},
+{w:"questionnaire",d:"A set of printed questions used to gather information.",c:"gen",lvl:"hard"},
+{w:"maintenance",d:"The process of keeping something in good condition.",c:"gen",lvl:"hard"},
+{w:"privilege",d:"A special right or advantage granted to a person or group.",c:"gen",lvl:"hard"},
+{w:"achievement",d:"A thing done successfully, typically through effort or skill.",c:"gen",lvl:"hard"},
+{w:"occasionally",d:"At infrequent or irregular intervals; sometimes.",c:"gen",lvl:"hard"},
+{w:"parliament",d:"The group of people who make a country's laws.",c:"gen",lvl:"hard"},
+{w:"entrepreneur",d:"A person who starts a business, taking on financial risk.",c:"gen",lvl:"hard"},
+{w:"exaggerate",d:"To represent something as larger or more extreme than it really is.",c:"gen",lvl:"hard"},
+{w:"bureaucracy",d:"A system of government with many departments and officials.",c:"gen",lvl:"hard"},
+{w:"conscientious",d:"Hardworking, careful and thorough in doing what you are supposed to do.",c:"gen",lvl:"hard"},
+{w:"vicissitude",d:"A change in circumstances or fortune, often for the worse.",c:"gen",lvl:"hard"},
+{w:"ambiguous",d:"Open to more than one interpretation.",c:"gen",lvl:"hard"},
+{w:"perseverance",d:"Continued effort despite difficulty.",c:"gen",lvl:"hard"},
+{w:"unprecedented",d:"Never having happened or existed before.",c:"gen",lvl:"hard"},
+{w:"disproportionate",d:"Too large or small in relation to something else.",c:"gen",lvl:"hard"},
+{w:"idiosyncrasy",d:"A habit or quirk that belongs to one particular person and makes them different from others.",c:"gen",lvl:"hard"},
+
+{w:"affect",d:"To have an influence on something (a verb).",c:"hom",lvl:"hard",sentence:"Rain could ____ the football match."},
+{w:"effect",d:"A result or consequence (a noun).",c:"hom",lvl:"hard",sentence:"The medicine had no ____ at all."},
+{w:"principal",d:"The head of a school; most important.",c:"hom",lvl:"hard",sentence:"The ____ called a school assembly."},
+{w:"principle",d:"A fundamental rule, belief, or truth.",c:"hom",lvl:"hard",sentence:"Honesty is a basic ____ for her."},
+{w:"stationary",d:"Not moving.",c:"hom",lvl:"hard",sentence:"The bus stayed ____ at the lights."},
+{w:"stationery",d:"Writing materials such as paper, pens and envelopes.",c:"hom",lvl:"hard",sentence:"She bought new ____ for the term."},
+{w:"complement",d:"Something that completes or goes well with another thing.",c:"hom",lvl:"hard",sentence:"The scarf is a great ____ to the coat."},
+{w:"compliment",d:"An expression of praise or admiration.",c:"hom",lvl:"hard",sentence:"He paid her a lovely ____."},
+{w:"discreet",d:"Careful to avoid drawing attention; tactful.",c:"hom",lvl:"hard"},
+{w:"discrete",d:"Individually separate and distinct.",c:"hom",lvl:"hard"},
+{w:"elicit",d:"To draw out a response or reaction.",c:"hom",lvl:"hard",sentence:"The teacher tried to ____ an answer."},
+{w:"illicit",d:"Forbidden by law, rules or custom.",c:"hom",lvl:"hard",sentence:"Police seized the ____ goods."},
+{w:"farther",d:"To or at a greater physical distance.",c:"hom",lvl:"hard",sentence:"He ran ____ than anyone else."},
+{w:"further",d:"More, or to a greater degree — used for ideas or amounts, not physical distance.",c:"hom",lvl:"hard",sentence:"We need ____ information before deciding."},
+{w:"allusion",d:"An indirect reference to something else.",c:"hom",lvl:"hard",sentence:"The poem makes an ____ to Greek myth."},
+{w:"illusion",d:"A false idea or deceptive appearance.",c:"hom",lvl:"hard",sentence:"The mirror created an optical ____."},
+{w:"practise",d:"To do something repeatedly to improve a skill (the verb).",c:"hom",lvl:"hard",sentence:"You should ____ your scales daily."},
+{w:"stimulant",d:"A substance that increases activity in the body.",c:"hom",lvl:"hard"},
+{w:"draught",d:"A current of cool air in a room.",c:"hom",lvl:"hard",sentence:"There's a cold ____ under the door."},
+{w:"draft",d:"An early, unfinished version of a piece of writing.",c:"hom",lvl:"hard",sentence:"This is only a first ____ of the essay."},
+
+{w:"photosynthesis",d:"The process by which green plants use sunlight to make food.",c:"sci",lvl:"hard"},
+{w:"mitochondria",d:"Organelles that generate energy within a cell.",c:"sci",lvl:"hard"},
+{w:"chromosome",d:"A thread-like structure that carries genetic information.",c:"sci",lvl:"hard"},
+{w:"hypothesis",d:"A proposed explanation made on the basis of limited evidence.",c:"sci",lvl:"hard"},
+{w:"catalyst",d:"A substance that speeds up a reaction without being used up.",c:"sci",lvl:"hard"},
+{w:"respiration",d:"The process of releasing energy from food inside cells.",c:"sci",lvl:"hard"},
+{w:"osmosis",d:"The movement of water across a membrane, from dilute to concentrated.",c:"sci",lvl:"hard"},
+{w:"diffusion",d:"The movement of particles from high to low concentration.",c:"sci",lvl:"hard"},
+{w:"electrolysis",d:"Breaking down a substance using an electric current.",c:"sci",lvl:"hard"},
+{w:"precipitate",d:"A solid that forms from a solution during a reaction.",c:"sci",lvl:"hard"},
+{w:"radioactive",d:"Emitting radiation from the decay of unstable atomic nuclei.",c:"sci",lvl:"hard"},
+{w:"ecosystem",d:"A community of living things interacting with their environment.",c:"sci",lvl:"hard"},
+{w:"chlorophyll",d:"The green pigment in plants that absorbs light for photosynthesis.",c:"sci",lvl:"hard"},
+{w:"enzyme",d:"A protein that speeds up chemical reactions in living things.",c:"sci",lvl:"hard"},
+{w:"ventricle",d:"A chamber of the heart that pumps blood out.",c:"sci",lvl:"hard"},
+{w:"isotope",d:"An atom with the same protons but a different number of neutrons.",c:"sci",lvl:"hard"},
+{w:"exothermic",d:"A reaction that releases heat energy.",c:"sci",lvl:"hard"},
+{w:"endothermic",d:"A reaction that absorbs heat energy.",c:"sci",lvl:"hard"},
+{w:"electromagnetic",d:"Relating to electric and magnetic forces acting together, as in light and radio waves.",c:"sci",lvl:"hard"},
+{w:"neutralisation",d:"A reaction between an acid and a base that forms a neutral solution.",c:"sci",lvl:"hard"},
+
+{w:"deforestation",d:"The large-scale clearing of forests.",c:"geo",lvl:"hard"},
+{w:"urbanisation",d:"The growth of cities as populations move into them.",c:"geo",lvl:"hard"},
+{w:"tectonic",d:"Relating to the structure of the Earth's crust.",c:"geo",lvl:"hard"},
+{w:"sedimentary",d:"A type of rock formed from layers of compressed sediment.",c:"geo",lvl:"hard"},
+{w:"precipitation",d:"Rain, snow or other moisture falling from the sky.",c:"geo",lvl:"hard"},
+{w:"biodiversity",d:"The variety of plant and animal life in an area.",c:"geo",lvl:"hard"},
+{w:"sustainability",d:"The ability to be maintained without depleting resources.",c:"geo",lvl:"hard"},
+{w:"escarpment",d:"A steep slope at the edge of a plateau.",c:"geo",lvl:"hard"},
+{w:"glaciation",d:"The covering of land by glaciers or ice sheets.",c:"geo",lvl:"hard"},
+{w:"demographic",d:"Relating to the structure of a population.",c:"geo",lvl:"hard"},
+{w:"meander",d:"A winding bend in a river.",c:"geo",lvl:"hard"},
+{w:"desertification",d:"The process by which fertile land becomes desert.",c:"geo",lvl:"hard"},
+{w:"eutrophication",d:"When too many nutrients build up in water, causing algae to grow out of control and harm other life.",c:"geo",lvl:"hard"},
+{w:"anthropogenic",d:"Caused or produced by human activity.",c:"geo",lvl:"hard"},
+{w:"multiplier",d:"An economic effect where one amount of spending leads to an even bigger increase in a country's output.",c:"geo",lvl:"hard"},
+
+{w:"soliloquy",d:"A speech in which a character reveals their thoughts while alone on stage.",c:"eng",lvl:"hard"},
+{w:"protagonist",d:"The main character in a story.",c:"eng",lvl:"hard"},
+{w:"metaphor",d:"A figure of speech describing something as if it were another thing.",c:"eng",lvl:"hard"},
+{w:"onomatopoeia",d:"A word that imitates the sound it describes.",c:"eng",lvl:"hard"},
+{w:"alliteration",d:"Repetition of the same initial consonant sound in nearby words.",c:"eng",lvl:"hard"},
+{w:"personification",d:"Giving human qualities to something non-human.",c:"eng",lvl:"hard"},
+{w:"foreshadowing",d:"A hint of what is to come later in a story.",c:"eng",lvl:"hard"},
+{w:"juxtaposition",d:"Placing two things side by side for contrasting effect.",c:"eng",lvl:"hard"},
+{w:"hyperbole",d:"Exaggerated statements not meant to be taken literally.",c:"eng",lvl:"hard"},
+{w:"colloquial",d:"Used in ordinary, informal conversation.",c:"eng",lvl:"hard"},
+{w:"pathetic",d:"Causing feelings of pity or sadness.",c:"eng",lvl:"hard"},
+{w:"euphemism",d:"A mild expression used in place of a harsher, blunter one.",c:"eng",lvl:"hard"},
+{w:"anaphora",d:"Repeating the same word or phrase at the start of several sentences in a row, for effect.",c:"eng",lvl:"hard"},
+{w:"soliloquise",d:"To speak one's thoughts aloud while alone.",c:"eng",lvl:"hard"},
+{w:"vernacular",d:"The everyday language spoken by ordinary people in a region.",c:"eng",lvl:"hard"},
+
+{w:"quadrilateral",d:"A four-sided polygon.",c:"math",lvl:"hard"},
+{w:"coefficient",d:"A number that multiplies a variable in an expression.",c:"math",lvl:"hard"},
+{w:"perpendicular",d:"At an angle of ninety degrees to a line or surface.",c:"math",lvl:"hard"},
+{w:"hypotenuse",d:"The longest side of a right-angled triangle.",c:"math",lvl:"hard"},
+{w:"circumference",d:"The distance around the outside edge of a circle.",c:"math",lvl:"hard"},
+{w:"denominator",d:"The number below the line in a fraction.",c:"math",lvl:"hard"},
+{w:"congruent",d:"Identical in shape and size.",c:"math",lvl:"hard"},
+{w:"isosceles",d:"A triangle with two sides of equal length.",c:"math",lvl:"hard"},
+{w:"trigonometry",d:"The branch of maths dealing with triangle angles and sides.",c:"math",lvl:"hard"},
+{w:"simultaneous",d:"Occurring or done at exactly the same time.",c:"math",lvl:"hard"},
+{w:"parallelogram",d:"A quadrilateral with two pairs of parallel sides.",c:"math",lvl:"hard"},
+{w:"probability",d:"The likelihood of an event occurring.",c:"math",lvl:"hard"},
+{w:"differentiate",d:"To find the rate of change of a function (calculus).",c:"math",lvl:"hard"},
+{w:"asymptote",d:"A line that a curve approaches but never touches.",c:"math",lvl:"hard"},
+{w:"quadratic",d:"An equation involving a squared variable.",c:"math",lvl:"hard"},
+
+{w:"appeasement",d:"The policy of giving in to demands to avoid conflict.",c:"hist",lvl:"hard"},
+{w:"totalitarianism",d:"A system of government with total control over public and private life.",c:"hist",lvl:"hard"},
+{w:"genocide",d:"The deliberate killing of a large group of people, especially of a nation or ethnicity.",c:"hist",lvl:"hard"},
+{w:"annexation",d:"Taking over another country's territory by force and adding it to your own.",c:"hist",lvl:"hard"},
+{w:"authoritarian",d:"Demanding strict, total obedience to rules and authority, often at the cost of personal freedom.",c:"hist",lvl:"hard"},
+{w:"ideology",d:"A set of beliefs and ideas that shapes how a person or group thinks about politics or society.",c:"hist",lvl:"hard"},
+{w:"revisionism",d:"Challenging or reinterpreting facts or views that were previously accepted as true.",c:"hist",lvl:"hard"},
+{w:"hegemony",d:"Leadership or dominance of one group, country or class over all the others.",c:"hist",lvl:"hard"},
+{w:"secession",d:"The withdrawal of a region or group from a country or union.",c:"hist",lvl:"hard"},
+{w:"insurrection",d:"A sudden, violent uprising by a group of people against the people in power.",c:"hist",lvl:"hard"},
+{w:"belligerent",d:"Hostile and eager to fight; actively at war.",c:"hist",lvl:"hard"},
+{w:"emancipation",d:"The act of freeing someone from restriction or slavery.",c:"hist",lvl:"hard"},
+{w:"expropriation",d:"The seizing of property by the state for public use.",c:"hist",lvl:"hard"},
+{w:"plebiscite",d:"A direct vote by all voters on one specific issue, rather than through elected representatives.",c:"hist",lvl:"hard"},
+
+{w:"asynchronous",d:"Not happening at the same time; not synchronised.",c:"ict",lvl:"hard"},
+{w:"heuristic",d:"A practical, quick way of solving a problem, based on experience rather than an exact formula.",c:"ict",lvl:"hard"},
+{w:"virtualisation",d:"Using software to create a virtual, rather than physical, version of a computer resource such as a server.",c:"ict",lvl:"hard"},
+{w:"middleware",d:"Software that sits in between and connects different computer programs or systems.",c:"ict",lvl:"hard"},
+{w:"redundancy",d:"Having backup copies of parts of a system so it keeps working if one part fails.",c:"ict",lvl:"hard"},
+{w:"obfuscation",d:"Deliberately making computer code hard to read or understand.",c:"ict",lvl:"hard"},
+{w:"pseudocode",d:"A simple, informal way of planning out a program's steps before writing the real code.",c:"ict",lvl:"hard"},
+{w:"cryptography",d:"The practice of writing or solving secret codes to keep information safe.",c:"ict",lvl:"hard"},
+{w:"recursion",d:"A programming technique in which a function calls itself to solve a smaller version of the same problem.",c:"ict",lvl:"hard"},
+{w:"parallelism",d:"Running several computer processes at the same time so a task finishes faster.",c:"ict",lvl:"hard"},
+{w:"latency",d:"The short time delay between giving a computer an instruction and it taking effect.",c:"ict",lvl:"hard"},
+{w:"scalability",d:"The ability of a system to keep working well as it grows bigger or busier.",c:"ict",lvl:"hard"},
+];
+
+const CAT_LABELS = {gen:"Everyday & tricky", hom:"Confusables", sci:"Science", geo:"Geography", eng:"English", math:"Maths", hist:"History", ict:"Computing"};
+const LEVEL_LABELS = {easy:"Easy · Y7–Y8", medium:"Medium · Y9–Y10", hard:"Hard · Y11 & IGCSE"};
+
+/* ---------------- State ---------------- */
+let settings = {mode:"dictation", cat:"all", level:"medium", timeSeconds:15};
+let state = null;
+let timerId = null;
+
+const $ = id => document.getElementById(id);
+
+function wireChoiceGroup(containerId, key, dataKey){
+  $(containerId).addEventListener("click", e=>{
+    const btn = e.target.closest(".choice");
+    if(!btn) return;
+    [...$(containerId).children].forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    settings[key] = btn.dataset[dataKey];
+  });
+}
+wireChoiceGroup("modeChoices","mode","mode");
+wireChoiceGroup("catChoices","cat","cat");
+wireChoiceGroup("levelChoices","level","level");
+
+$("timeSlider").addEventListener("input", e=>{
+  settings.timeSeconds = parseInt(e.target.value,10);
+  $("timeVal").textContent = settings.timeSeconds + "s";
+});
+
+$("startBtn").addEventListener("click", startRound);
+$("menuBtn").addEventListener("click", ()=>showScreen("setup"));
+$("againBtn").addEventListener("click", startRound);
+$("submitBtn").addEventListener("click", submitAnswer);
+$("hintBtn").addEventListener("click", useHint);
+$("skipBtn").addEventListener("click", ()=>resolveWord(false, true));
+$("answerInput").addEventListener("keydown", e=>{ if(e.key === "Enter") submitAnswer(); });
+
+function showScreen(name){
+  $("screen-setup").classList.toggle("hidden", name!=="setup");
+  $("screen-game").classList.toggle("hidden", name!=="game");
+  $("screen-summary").classList.toggle("hidden", name!=="summary");
+}
+
+function shuffled(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function buildQueue(){
+  let pool = WORDS.filter(x => x.lvl===settings.level && (settings.cat==="all" || x.c===settings.cat));
+  if(pool.length < 6) pool = WORDS.filter(x => x.lvl===settings.level);
+  return shuffled(pool).slice(0, 20);
+}
+
+function startRound(){
+  state = {
+    queue: buildQueue(),
+    idx: 0, score: 0, lives: 3, streak: 0, bestStreak: 0,
+    correctCount: 0, missed: [], revealedHint: 0
+  };
+  showScreen("game");
+  $("modeBadge").textContent = settings.mode === "dictation" ? "Dictation" : settings.mode === "define" ? "Definition" : "Scramble";
+  $("levelBadge").textContent = LEVEL_LABELS[settings.level];
+  loadWord();
+}
+
+function currentWord(){ return state.queue[state.idx]; }
+
+function loadWord(){
+  clearInterval(timerId);
+  state.revealedHint = 0;
+  const item = currentWord();
+  const answer = (item.real || item.w);
+
+  $("feedback").textContent = "";
+  $("feedback").className = "feedback";
+  $("answerInput").value = "";
+  $("answerInput").focus();
+
+  const promptArea = $("promptArea");
+  const catLabel = CAT_LABELS[item.c] || "";
+
+  if(settings.mode === "dictation"){
+    promptArea.innerHTML = `
+      <div class="speak-row">
+        <button class="speak-btn" id="speakBtn" aria-label="Hear the word">🔊</button>
+        <div class="speak-hint">Tap to hear the word${item.sentence ? " and its sentence" : ""}. Type what you hear.</div>
+      </div>
+      <div class="cat">${catLabel}</div>
+    `;
+    $("speakBtn").addEventListener("click", ()=>speak(answer, item.sentence ? item.sentence.replace("____", answer) : item.d));
+    speak(answer, item.sentence ? item.sentence.replace("____", answer) : "");
+    renderTiles(answer, 0);
+  } else if(settings.mode === "define"){
+    if(item.sentence){
+      promptArea.innerHTML = `<div class="sentence">${item.sentence.replace("____", '<span class="gap"></span>')}</div>
+        <div class="cat" style="margin-top:8px;">${item.d} — ${catLabel}</div>`;
+    } else {
+      promptArea.innerHTML = `<div class="def">"${item.d}"</div><div class="cat">${catLabel}</div>`;
+    }
+    renderTiles(answer, 0);
+  } else {
+    promptArea.innerHTML = `<div class="def">${item.d}</div><div class="cat">${catLabel}</div>`;
+    renderScramble(answer);
+  }
+
+  updateHud();
+  startTimer();
+}
+
+function renderTiles(answer, revealCount){
+  const wrap = $("tiles");
+  wrap.innerHTML = "";
+  [...answer].forEach((ch,i)=>{
+    const t = document.createElement("div");
+    t.className = "tile empty";
+    if(i < revealCount){ t.textContent = ch; t.classList.remove("empty"); }
+    wrap.appendChild(t);
+  });
+}
+
+function renderScramble(answer){
+  let letters = answer.split("");
+  let scrambled = letters, tries=0;
+  do{ scrambled = shuffled(letters); tries++; } while(scrambled.join("") === answer && tries < 8);
+  const wrap = $("tiles");
+  wrap.innerHTML = "";
+  scrambled.forEach(ch=>{
+    const t = document.createElement("div");
+    t.className = "tile scramble";
+    t.textContent = ch;
+    wrap.appendChild(t);
+  });
+}
+
+function speak(word, extra){
+  if(!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u1 = new SpeechSynthesisUtterance(word);
+  u1.rate = 0.85;
+  window.speechSynthesis.speak(u1);
+  if(extra){
+    const u2 = new SpeechSynthesisUtterance(extra);
+    u2.rate = 0.95;
+    window.speechSynthesis.speak(u2);
+    const u3 = new SpeechSynthesisUtterance(word);
+    u3.rate = 0.8;
+    window.speechSynthesis.speak(u3);
+  }
+}
+
+function startTimer(){
+  const total = settings.timeSeconds;
+  let remaining = total;
+  const fill = $("timerFill");
+  fill.style.width = "100%";
+  fill.style.background = "var(--sage)";
+  timerId = setInterval(()=>{
+    remaining -= 0.1;
+    const pct = Math.max(0, (remaining/total)*100);
+    fill.style.width = pct + "%";
+    if(pct < 30) fill.style.background = "var(--coral)";
+    else if(pct < 60) fill.style.background = "var(--amber)";
+    if(remaining <= 0){
+      clearInterval(timerId);
+      resolveWord(false, false, true);
+    }
+  }, 100);
+}
+
+function useHint(){
+  const item = currentWord();
+  const answer = (item.real || item.w);
+  if(state.revealedHint >= answer.length - 1) return;
+  state.revealedHint += 1;
+  state.score = Math.max(0, state.score - 3);
+  if(settings.mode !== "scramble") renderTiles(answer, state.revealedHint);
+  updateHud();
+}
+
+function normalize(s){ return s.trim().toLowerCase().replace(/['’]/g,""); }
+
+function submitAnswer(){
+  const item = currentWord();
+  const answer = (item.real || item.w);
+  const given = normalize($("answerInput").value);
+  resolveWord(given === answer.toLowerCase());
+}
+
+function resolveWord(correct, skipped, timedOut){
+  clearInterval(timerId);
+  const item = currentWord();
+  const answer = (item.real || item.w);
+  const fb = $("feedback");
+
+  const tileEls = [...$("tiles").children];
+  if(settings.mode !== "scramble"){
+    [...answer].forEach((ch,i)=>{
+      const t = tileEls[i];
+      if(!t) return;
+      t.textContent = ch;
+      t.classList.remove("empty");
+      t.classList.add("flip", correct ? "correct" : "wrong");
+    });
+  } else {
+    tileEls.forEach(t=>t.classList.add("flip", correct ? "correct" : "wrong"));
+  }
+
+  if(correct){
+    state.streak += 1;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    state.correctCount += 1;
+    const streakBonus = Math.min(state.streak - 1, 5) * 2;
+    state.score += 10 + streakBonus;
+    fb.textContent = state.streak >= 3 ? `Correct! 🔥 ${state.streak} in a row` : "Correct!";
+    fb.className = "feedback good";
+  } else {
+    state.streak = 0;
+    state.lives -= 1;
+    state.missed.push(item);
+    fb.textContent = skipped ? `Skipped — it was "${answer}"` : timedOut ? `Time's up — it was "${answer}"` : `Not quite — it was "${answer}"`;
+    fb.className = "feedback bad";
+  }
+  updateHud();
+
+  setTimeout(()=>{
+    if(state.lives <= 0){ endRound("outOfLives"); return; }
+    state.idx += 1;
+    if(state.idx >= state.queue.length){ endRound("complete"); return; }
+    loadWord();
+  }, 1100);
+}
+
+function updateHud(){
+  $("hudScore").textContent = state.score;
+  $("hudStreak").textContent = state.streak;
+  $("hudLives").innerHTML = "●●●".split("").map((c,i)=> i < state.lives ? "●" : `<span class="lost">●</span>`).join("");
+}
+
+function endRound(reason){
+  showScreen("summary");
+  const total = state.correctCount + state.missed.length;
+  const acc = total ? Math.round((state.correctCount/total)*100) : 0;
+  $("summaryTitle").textContent = reason === "outOfLives" ? "Out of lives" : "Round complete";
+  $("summarySub").textContent = reason === "outOfLives"
+    ? "No worries — every miss below is now a word you know to watch for."
+    : `You got through ${total} word${total===1?"":"s"}. Nicely done.`;
+  $("sumScore").textContent = state.score;
+  $("sumAcc").textContent = acc + "%";
+  $("sumStreak").textContent = state.bestStreak;
+
+  const missedWrap = $("missedWrap");
+  const itemsEl = $("missedItems");
+  itemsEl.innerHTML = "";
+  if(state.missed.length === 0){
+    missedWrap.classList.add("hidden");
+  } else {
+    missedWrap.classList.remove("hidden");
+    state.missed.forEach(item=>{
+      const row = document.createElement("div");
+      row.className = "missed-item";
+      row.innerHTML = `<span class="w">${(item.real||item.w)}</span><span class="d">${item.d}</span>`;
+      itemsEl.appendChild(row);
+    });
+  }
+}
+</script>
+</body>
+</html>
